@@ -5,11 +5,15 @@ name: CI
 #  未签名包需先在 App Center → 设置 → General 允许无签名应用)
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint:
