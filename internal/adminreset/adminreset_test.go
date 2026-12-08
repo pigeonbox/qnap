@@ -3,6 +3,7 @@ package adminreset
 import (
 	"database/sql"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -187,4 +188,29 @@ func TestRequested(t *testing.T) {
 	assert.False(t, Requested(marker))
 	require.NoError(t, os.WriteFile(marker, nil, 0o600))
 	assert.True(t, Requested(marker))
+}
+
+// TestEscapeEnvValue_ShellMetaChars qnap#232：
+// escapeEnvValue 必须转义全部 shell 元字符（含反引号）——写入 .env 后经 sh source
+// 取回的值须与原值逐字相同，且没有任何命令被执行（防命令替换）。
+func TestEscapeEnvValue_ShellMetaChars(t *testing.T) {
+	cases := []string{
+		"CorrectHorse`touch PWNED`Battery", // 反引号命令替换（qnap#232 主诉）
+		"dollar$HOME",                      // 变量展开
+		"quote\"inside",                    // 双引号提前闭合
+		"back\\slash",                      // 反斜杠
+		"semicolon; echo pwned",            // 分号拼命令
+	}
+	for _, in := range cases {
+		t.Run(in, func(t *testing.T) {
+			escaped := escapeEnvValue(in)
+			script := "v=" + `"` + escaped + `"` + "\nprintf '%s' \"$v\"\n"
+			out, err := exec.Command("sh", "-c", script).Output()
+			require.NoError(t, err, "脚本执行失败（可能发生命令替换）: %q", in)
+			assert.Equal(t, in, string(out), "source 后必须逐字取回原值")
+		})
+	}
+	// 集成口径：任意目录都不应有 PWNED 残留（反引号内命令未被执行）
+	_, statErr := os.Stat("PWNED")
+	assert.True(t, os.IsNotExist(statErr))
 }

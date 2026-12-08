@@ -44,8 +44,10 @@ jobs:
           # 手动 dispatch 时按输入版本检出对应 tag,产物与 tag 严格一致
           ref: ${{ inputs.version || github.ref_name }}
       - name: 版本一致性断言(VERSION 与 tag 对齐;go.mod core 钉版与 DEPS.env CORE_PIN 对齐)
+        env:
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER=${{ inputs.version || github.ref_name }}
+          VER="$REL_TAG"
           if [ -f VERSION ]; then
             [ "$(cat VERSION)" = "${VER#v}" ] || { echo "::error::VERSION=$(cat VERSION) ≠ tag $VER——发版走 hub 列车 bump,勿手改 VERSION"; exit 1; }
             . ./DEPS.env
@@ -109,12 +111,16 @@ jobs:
           git -C /tmp/QDK checkout -q FETCH_HEAD
           (cd /tmp/QDK && sudo ./InstallToUbuntu.sh install)
       - name: qbuild 组包(tag v1.14.4 → QPKG_VER 1.14.4)
+        env:
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="$REL_TAG"
           ./scripts/build-qpkg.sh ${{ matrix.arch }} "${VER#v}"
       - name: 结构断言(自解压头/payload 关键文件/图标/md5 侧车)
+        env:
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="$REL_TAG"
           QPKG=dist/PigeonBox_${VER#v}_${{ matrix.arch }}.qpkg
           test -s "$QPKG"
           [ "$(head -c 9 "$QPKG")" = "#!/bin/sh" ]
@@ -144,7 +150,6 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -162,7 +167,7 @@ jobs:
       - name: 挂本仓 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VER: ${{ github.ref_name }}
+          VER: ${{ inputs.version || github.ref_name }}
         run: |
           gh release view "${VER}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || \
             gh release create "${VER}" --repo "${GITHUB_REPOSITORY}" \
@@ -201,7 +206,7 @@ jobs:
           gh release edit "${TAG}" --repo pigeonbox/pigeonbox --latest=false || true
           echo "已回挂到 pigeonbox/pigeonbox Releases"
 
-      - name: 回调 hub 列车编排器(唤醒 advance 核对完成度;回调丢失由 hub 15 分钟 sweep 兜底,不阻断发布)
+      - name: 回调 hub 列车编排器(唤醒 advance 核对完成度;回调丢失由 hub 定时 sweep 兜底[约每 2~4 小时],不阻断发布)
         env:
           CB_TOKEN: ${{ secrets.PB_BOT_TOKEN }}
           TAG: qnap-${{ inputs.version || github.ref_name }}

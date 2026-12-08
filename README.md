@@ -23,7 +23,7 @@ PigeonBox（文件快递柜，匿名口令分享文本/文件）的 **威联通 
 1. App Center → 设置 → General → 勾选 **允许安装没有有效数字签名的应用**（本包为社区签名，一次性设置）
 2. App Center 右上角 **手动安装**（人形/加号图标）→ 选择本仓 [Releases](https://github.com/pigeonbox/qnap/releases) 下载的 `PigeonBox_<版本>_<架构>.qpkg`
 3. 安装完成自动启动，App Center 主菜单/桌面点 PigeonBox 图标，或浏览器访问 `http://NAS的IP:12345`
-4. 默认管理员 `admin/admin123`——**装完先改密码**（或按下文在 `.env` 预置 `PB_ADMIN_PASSWORD` 后再首启）
+4. **不再有默认管理员 `admin/admin123`**：首次访问站点将进入 `/setup` 首启向导创建管理员账号（无人值守部署也可按下文在 `.env` 预置 `PB_ADMIN_PASSWORD` 后再首启）
 
 > **真机验证状态**（2026-10-09）：QTS 5.2.10 真机（x86_64）安装/自启/看门狗/密码重置/QTS 原生集成全链路已验证；arm_64 与 QTS 4.5 老固件待有设备再验（欢迎反馈 issue）。
 
@@ -48,7 +48,7 @@ PigeonBox（文件快递柜，匿名口令分享文本/文件）的 **威联通 
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `PB_SERVER_PORT` | `12345` | 服务端口（App Center 图标链接自动跟随） |
-| `PB_ADMIN_PASSWORD` | 空 | 管理员密码（首启无管理员时以本值播种 admin；留空 = 默认 `admin/admin123`，装完立即改密） |
+| `PB_ADMIN_PASSWORD` | 空 | 管理员密码（首启无管理员时以本值播种 admin；留空 = 不再播种 `admin/admin123`，打开站点走 `/setup` 向导建号） |
 | `PB_SERVER_BASE_URL` | 空 | 对外完整地址（有域名/HTTPS 反代时填，分享链接会用它；留空按请求来源推断） |
 | `PB_USER_ALLOW_REGISTRATION` | `false` | 开放注册（NAS 场景默认关闭，管理员建号） |
 | `PB_TRUSTED_PROXIES` | 空 | 可信代理 CIDR（套反代时必填，否则限流按代理 IP 计数） |
