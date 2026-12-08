@@ -18,6 +18,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: shellcheck
@@ -58,6 +59,7 @@ jobs:
 
   go-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       # 显式 auto：覆盖 setup-go v7 强制的 GOTOOLCHAIN=local ⇒ 将来 go.mod 的
       # toolchain 地板再抬时，Go 能自动拉取而不是构建失败（2026-10-26 实测：
@@ -86,6 +88,7 @@ jobs:
   payload:
     # 原生产物一次构建(双架构静态二进制 + 前端 www),供运行冒烟与组包共用
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       # 显式 auto：覆盖 setup-go v7 强制的 GOTOOLCHAIN=local ⇒ 将来 go.mod 的
       # toolchain 地板再抬时，Go 能自动拉取而不是构建失败（2026-10-26 实测：
@@ -127,6 +130,7 @@ jobs:
     # 真二进制运行冒烟(runner 原生跑 amd64):起服务 → /ping + SPA 首页 + admin 登录
     needs: payload
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -164,6 +168,7 @@ jobs:
   package:
     needs: payload
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       matrix:
         arch: [x86_64, arm_64]

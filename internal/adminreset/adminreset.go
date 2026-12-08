@@ -129,11 +129,12 @@ func syncEnvPassword(envFile, password string) {
 	_ = os.WriteFile(envFile, []byte(updated), 0o600)
 }
 
-// escapeEnvValue 转义 .env 双引号值里的特殊字符（与 fnos 侧 quote() 同口径）。
+// escapeEnvValue 转义 .env 双引号值里的特殊字符（与 fnos 侧 quote() 同口径，qnap#232 补反引号转义）。
 func escapeEnvValue(v string) string {
 	v = strings.ReplaceAll(v, `\`, `\\`)
 	v = strings.ReplaceAll(v, `"`, `\"`)
 	v = strings.ReplaceAll(v, `$`, `\$`)
+	v = strings.ReplaceAll(v, "`", "\\`")
 	return v
 }
 
